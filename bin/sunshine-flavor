@@ -105,8 +105,37 @@ def copy_tree(source, root, skip=(), only=()):
                     os.chmod(dst, 0o644)
 
 
+def reachable():
+    """One failed request must not postpone the whole sun: several hosts, twice."""
+    for url in ("https://archlinux.org/", "https://geo.mirror.pkgbuild.com/", "https://github.com/") * 2:
+        if subprocess.run(["curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", url], capture_output=True).returncode == 0:
+            return True
+    print("sunshine-flavor: no internet connection: the packages will be installed at the first update", file=sys.stderr)
+    return False
+
+
 def in_root(root, *cmd):
     return subprocess.run(cmd if root == "/" else ("arch-chroot", root, *cmd)).returncode
+
+
+# Editions and moons replace defaults that the ISO copied onto the system without a package owning them; pacman refuses those otherwise.
+OVERWRITE = ("--overwrite", "etc/skel/.config/gtk-*", "--overwrite", "etc/xdg/mimeapps.list")
+
+
+def install(root, packages):
+    """Install what can be installed and return the rest. pacman refuses a whole transaction for one unknown name, so one package that
+    is not in any enabled repository must not leave the new system without every other package of its flavor."""
+    if in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *OVERWRITE, *packages) == 0:
+        return []
+    def found(name):
+        cmd = ("pacman", "-Sp", name) if root == "/" else ("arch-chroot", root, "pacman", "-Sp", name)
+        return subprocess.run(cmd, capture_output=True).returncode == 0
+    available = [p for p in packages if found(p)]
+    missing = [p for p in packages if p not in available]
+    if not missing or not available or in_root(root, "pacman", "-S", "--needed", "--noconfirm", *OVERWRITE, *available) != 0:
+        return packages
+    print(f"sunshine-flavor: not in any enabled repository, left for later: {' '.join(missing)}", file=sys.stderr)
+    return missing
 
 
 def catalogue_apps(root):
@@ -170,6 +199,12 @@ def chosen_moons(flavor, wanted):
     return [moons[m] for m in dict.fromkeys(wanted)]
 
 
+def keep_visuals(root):
+    """The edition's files bring its own logo: put the visuals the user chose (sunshine-visuals) back over it."""
+    if root == "/" and shutil.which("sunshine-visuals"):
+        subprocess.run(["sunshine-visuals", "reapply"])
+
+
 def apply(ident, root, online, moon_ids=()):
     known = flavors()
     if ident not in known:
@@ -189,11 +224,12 @@ def apply(ident, root, online, moon_ids=()):
     packages = list(dict.fromkeys(packages))
     if any(p in ("steam", "wine") or p.startswith("lib32-") for p in packages):
         enable_multilib(root)   # steam, wine and the lib32 packages live in [multilib]
-    installed = False
+    left = packages
     if packages and online:
         print(f"installing for {flavor['name']}: {' '.join(packages)}")
-        installed = in_root(root, "pacman", "-Sy", "--needed", "--noconfirm", *packages) == 0
-    if packages and not installed:
+        left = install(root, packages)
+    installed = bool(packages) and not set(left) & set(own)    # the flavor's own configuration needs the flavor's own packages
+    if left:
         wanted = os.path.join(root, "var/lib/sunshine/wanted-packages")
         os.makedirs(os.path.dirname(wanted), exist_ok=True)
         try:
@@ -202,8 +238,8 @@ def apply(ident, root, online, moon_ids=()):
         except FileNotFoundError:
             have = []
         with open(wanted, "w") as f:
-            f.write("".join(p + "\n" for p in dict.fromkeys(have + packages)))
-        print(f"{' '.join(packages)} will be installed at the first update")
+            f.write("".join(p + "\n" for p in dict.fromkeys(have + left)))
+        print(f"{' '.join(left)} will be installed at the first update")
     # files that belong to a package (its configuration) must not exist before the package: pacman would refuse to install over them
     later = flavor.get("after_packages", []) if own and not installed else []
     if os.path.isdir(overlay):
@@ -215,11 +251,29 @@ def apply(ident, root, online, moon_ids=()):
         f.write("".join(m["id"] + "\n" for m in moons))
     if not later:
         open(os.path.join(root, "var/lib/sunshine/flavor-finished"), "w").close()
+    keep_visuals(root)
     print(f"flavor: {flavor['name']}" + (f" with moons {', '.join(m['id'] for m in moons)}" if moons else ""))
 
 
+def install_wanted(root):
+    """The packages that could not be installed when the flavor was applied; what still cannot be stays on the list."""
+    wanted = os.path.join(root, "var/lib/sunshine/wanted-packages")
+    try:
+        with open(wanted) as f:
+            packages = [p for p in f.read().split() if NAME.fullmatch(p)]
+    except FileNotFoundError:
+        return
+    left = install(root, packages) if packages else []
+    if left:
+        with open(wanted, "w") as f:
+            f.write("".join(p + "\n" for p in left))
+    else:
+        os.remove(wanted)
+
+
 def finish(root):
-    """After a postponed installation: once the flavor's packages are there, put its remaining configuration in place."""
+    """After a postponed installation: install what is still wanted, then put the flavor's remaining configuration in place."""
+    install_wanted(root)
     try:
         with open(os.path.join(root, "var/lib/sunshine/flavor")) as f:
             ident = f.read().strip()
@@ -232,6 +286,7 @@ def finish(root):
     if all(subprocess.run(["pacman", *([] if root == "/" else ["--root", root]), "-Q", p], capture_output=True).returncode == 0 for p in flavor.get("packages", [])):
         copy_tree(f"{DIR}/{ident}/root", root, only=later)
         open(marker, "w").close()
+        keep_visuals(root)
         print(f"{flavor['name']}: setup finished")
 
 
@@ -275,7 +330,7 @@ def main(argv):
         elif "--offline" in argv:
             online = False
         else:
-            online = subprocess.run(["curl", "-fsS", "--max-time", "10", "-o", "/dev/null", "-I", "https://archlinux.org/"], capture_output=True).returncode == 0
+            online = reachable()
         moon_ids = []
         if "--moons" in argv:
             i = argv.index("--moons")
