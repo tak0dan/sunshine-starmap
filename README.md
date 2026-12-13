@@ -10,6 +10,8 @@ The flavors of Sunshine OS, shown by the installer as a star map: after choosing
 | **Capella** | A strong developer setup: editors, containers, language tooling, automation, build caches | none |
 | **Polaris** | Privacy-hardened XFCE with preloaded pentest tools, default-deny firewall, Tor routing with a kill switch, LAB mode | none |
 | **Canopus** | For developers of Sunshine OS itself: ISO building, Docker and QEMU test rigs, packaging and script checks | none |
+| **Eirwen · WISE J085510.83** | NixOS as the primary system, with a graphical editor for its declarative configuration | none |
+| **Eliz · Yelyzaveta** | A recovery-focused SunshineOS edition with guided repair, updates and rollback | none |
 
 Moons of Betelgeuse: **luna** (work and office), **io** (gaming), **titan** (development), **europa** (content creation), **ganymede** (study and education), **triton** (media centre), **antares** (homelab and cloud). Any combination can be ticked.
 
@@ -32,7 +34,7 @@ The `apps` of the sun and of the moons are catalogue ids: apps with an AUR or se
 
 ## Adding a release
 
-Add one JSON file to `flavors/` (and a folder `flavors/<id>/root/` if it brings files). The map and the installer read the same file:
+Add one JSON file to `flavors/` (and a folder `flavors/<id>/root/` if it brings files, plus `flavors/<id>/logo.png` for its installer logo). The map and the installer read the same file:
 
 ```json
 {"id": "vega", "name": "Vega", "tagline": "…", "description": "…", "available": true, "order": 7,
