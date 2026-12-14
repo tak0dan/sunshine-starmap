@@ -21,3 +21,5 @@ Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon id
 ## Testing
 
 Run `tests/run.sh` for the package's unit tests. The SunshineOS repository also tests Calamares configuration, Nix option handling, all Sun and moon combinations, and the installer flow.
+
+Each Sun selects its own PNG artwork through `/etc/sunshine/edition-logo.png`. The Sol text logo remains the offline fallback if its PNG package is not available during installation.
