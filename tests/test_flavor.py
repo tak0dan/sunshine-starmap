@@ -74,6 +74,8 @@ class Flavors(unittest.TestCase):
         self.assertEqual(flavors["canopus"]["color"], "#a566ff")
         self.assertEqual({o["id"] for o in flavors["sirius"]["options"]}, {"allow-unfree", "experimental-features"})
         self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
+        self.assertFalse(flavors["midra"]["available"])
+        self.assertTrue(flavors["midra"]["network_required"])
 
     def test_map_graph_is_valid_and_nix_relationship_is_explicit(self):
         flavors = {}
