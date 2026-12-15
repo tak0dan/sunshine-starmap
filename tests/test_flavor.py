@@ -242,7 +242,10 @@ class Flavors(unittest.TestCase):
                     self.assertRegex(m["id"], MOONID); self.assertNotIn(m["id"], seen); seen.add(m["id"])
                     self.assertTrue(m["name"] and m["description"], (name, m["id"]))
                     for key in ("packages", "sunshine", "apps"): self.assertTrue(strings(m.get(key, [])), (name, m["id"], key))
-        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus"} <= ids)
+        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "midra"} <= ids)
+        midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
+        self.assertFalse(midra["available"])
+        self.assertEqual(midra["connected_to"], ["sol"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]
         for i, a in enumerate(stars):
