@@ -128,7 +128,7 @@ class Flavors(unittest.TestCase):
         self.assertIn("2 moons", self.run_("list").stdout)
         self.assertEqual(self.run_("moons", "sol").stdout, "")
 
-    def test_every_available_sun_and_betelgeuse_moon_combination_applies(self):
+    def test_every_available_sun_moon_and_option_combination_applies(self):
         flavors = {}
         for name in os.listdir(f"{HERE}/../flavors"):
             if name.endswith(".json"):
@@ -137,24 +137,32 @@ class Flavors(unittest.TestCase):
                 if flavor.get("available"):
                     flavors[flavor["id"]] = flavor
 
-        cases = [(name, ()) for name in flavors]
-        moons = [moon["id"] for moon in flavors["betelgeuse"].get("moons", [])]
-        cases.extend(
-            ("betelgeuse", tuple(moon for bit, moon in enumerate(moons) if mask & (1 << bit)))
-            for mask in range(1 << len(moons))
-        )
-        for index, (sun, selected) in enumerate(cases):
-            target = f"{self.w}/matrix-{index}"
-            os.makedirs(target)
-            args = ["apply", sun, "--root", target, "--offline"]
-            if selected:
-                args += ["--moons", ",".join(selected)]
-            result = self.run_(*args)
-            self.assertEqual(result.returncode, 0, f"{sun} {selected}: {result.stderr}")
-            with open(f"{target}/var/lib/sunshine/flavor") as stream:
-                self.assertEqual(stream.read(), sun + "\n")
-            with open(f"{target}/var/lib/sunshine/moons") as stream:
-                self.assertEqual(stream.read(), "".join(moon + "\n" for moon in selected))
+        checked = 0
+        for sun, flavor in flavors.items():
+            moons = [moon["id"] for moon in flavor.get("moons", [])]
+            options = [option["id"] for option in flavor.get("options", [])]
+            for moon_mask in range(1 << len(moons)):
+                selected = tuple(moon for bit, moon in enumerate(moons) if moon_mask & (1 << bit))
+                for option_mask in range(1 << len(options)):
+                    selected_options = tuple(option for bit, option in enumerate(options) if option_mask & (1 << bit))
+                    target = f"{self.w}/matrix-{checked}"
+                    os.makedirs(target)
+                    args = ["apply", sun, "--root", target, "--offline"]
+                    if selected:
+                        args += ["--moons", ",".join(selected)]
+                    if selected_options:
+                        args += ["--options", ",".join(selected_options)]
+                    result = self.run_(*args)
+                    self.assertEqual(result.returncode, 0, f"{sun} moons={selected} options={selected_options}: {result.stderr}")
+                    with open(f"{target}/var/lib/sunshine/flavor") as stream:
+                        self.assertEqual(stream.read(), sun + "\n")
+                    with open(f"{target}/var/lib/sunshine/moons") as stream:
+                        self.assertEqual(stream.read().splitlines(), list(selected))
+                    with open(f"{target}/var/lib/sunshine/options") as stream:
+                        self.assertEqual(stream.read().splitlines(), list(selected_options))
+                    checked += 1
+        self.assertGreaterEqual(checked, 130, f"only {checked} exhaustive Sun/Moon/option states were checked")
+        print(f"\nChecked {checked} exhaustive available Sun/Moon/option selections")
 
     def test_seeded_randomized_sun_moon_and_option_combinations(self):
         rng = random.Random(7141)
@@ -163,7 +171,7 @@ class Flavors(unittest.TestCase):
             if name.endswith(".json"):
                 with open(f"{HERE}/../flavors/{name}") as stream: flavor = json.load(stream)
                 if flavor.get("available"): flavors[flavor["id"]] = flavor
-        for case in range(96):
+        for case in range(1024):
             sun = rng.choice(sorted(flavors)); flavor = flavors[sun]
             moons = [m["id"] for m in flavor.get("moons", []) if rng.choice((False, True))]
             options = [o["id"] for o in flavor.get("options", []) if rng.choice((False, True))]
@@ -175,6 +183,22 @@ class Flavors(unittest.TestCase):
             self.assertEqual(result.returncode, 0, f"case={case} sun={sun} moons={moons} options={options}: {result.stderr}")
             with open(f"{target}/var/lib/sunshine/moons") as stream: self.assertEqual(stream.read().splitlines(), moons)
             with open(f"{target}/var/lib/sunshine/options") as stream: self.assertEqual(stream.read().splitlines(), options)
+        print("\nChecked 1024 seeded randomized Sun/Moon/option selections")
+
+    def test_seeded_randomized_unknown_moons_never_mutate_the_target(self):
+        self.moon_flavor()
+        rng = random.Random(99217)
+        alphabet = "abcdefghijklmnopqrstuvwxyz0123456789-"
+        for case in range(512):
+            while True:
+                moon = "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 24)))
+                if moon not in ("one", "two"):
+                    break
+            target = f"{self.w}/invalid-{case}"
+            result = self.run_("apply", "demo", "--root", target, "--offline", "--moons", moon)
+            self.assertEqual(result.returncode, 2, f"case={case} moon={moon}: {result.stderr}")
+            self.assertFalse(os.path.exists(target), f"case={case} moon={moon} created target state")
+        print("\nChecked 512 seeded randomized unknown Moon selections leave targets untouched")
 
     def test_offline_apply_with_moons_queues_everything(self):
         self.moon_flavor()
