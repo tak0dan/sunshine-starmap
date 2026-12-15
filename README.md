@@ -23,4 +23,6 @@ Calamares writes `/run/sunshine-flavor` as three lines: Sun id, selected moon id
 Run `tests/run.sh` for the package's unit tests. The SunshineOS repository also tests Calamares configuration, Nix option handling, all Sun and moon combinations, and the installer flow.
 
 
+Eirwen fetches its pinned artwork from sunshineos-wallpapers during the online installer preflight; it does not install an Arch artwork package into the temporary target.
+
 Midra is a roadmap entry for a Gentoo Stage 3 system with a pacman-style command interpreter backed by Portage. It is intentionally marked unavailable in the map and cannot be selected by the installer. Its neon yellow-orange palette and frenzy-flame artwork will be developed before a later release.

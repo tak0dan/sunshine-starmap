@@ -1,6 +1,6 @@
 # Maintainer: tak0dan
 pkgname=sunshine-starmap
-pkgver=1.1.10
+pkgver=1.1.12
 pkgrel=1
 pkgdesc="Sunshine OS flavors: the installer's star map where you choose your Sun and its moons"
 arch=('any')
