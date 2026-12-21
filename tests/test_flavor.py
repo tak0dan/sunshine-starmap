@@ -225,6 +225,14 @@ class Flavors(unittest.TestCase):
         self.assertEqual(self.read("var/lib/sunshine/moons"), "")
         self.assertEqual(os.listdir(f"{self.root}/var/lib/sunshine/pending"), [])   # steam and firefox have no AUR or setup part
 
+    def test_explicit_app_selection_rejects_ids_missing_from_catalogue(self):
+        self.moon_flavor()
+        target = f"{self.w}/explicit-apps"
+        result = self.run_("apply", "demo", "--root", target, "--offline", "--apps", "not-in-catalogue")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("unknown selected app", result.stderr)
+        self.assertFalse(os.path.exists(target), "invalid app selection mutated the target")
+
     def test_unknown_moon_is_rejected_and_nothing_changes(self):
         self.moon_flavor()
         for moons in ("nope", "one,nope", "../etc", "ONE"):
