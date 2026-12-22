@@ -76,6 +76,12 @@ class Flavors(unittest.TestCase):
         self.assertEqual({o["id"] for o in flavors["eirwen"]["options"]}, {"allow-unfree", "experimental-features"})
         self.assertFalse(flavors["midra"]["available"])
         self.assertTrue(flavors["midra"]["network_required"])
+        priorus = flavors["priorus"]
+        self.assertTrue(priorus["available"] and priorus["network_required"])
+        self.assertEqual(priorus["stability"], "beta")
+        self.assertEqual(priorus["connected_to"], ["sol", "midra"])
+        self.assertIn("sunshine-portage", priorus["sunshine"])
+        self.assertIn("sunshine-art-priorus", priorus["sunshine"])
 
     def test_map_graph_is_valid_and_nix_relationship_is_explicit(self):
         flavors = {}
@@ -281,10 +287,13 @@ class Flavors(unittest.TestCase):
                     self.assertRegex(m["id"], MOONID); self.assertNotIn(m["id"], seen); seen.add(m["id"])
                     self.assertTrue(m["name"] and m["description"], (name, m["id"]))
                     for key in ("packages", "sunshine", "apps"): self.assertTrue(strings(m.get(key, [])), (name, m["id"], key))
-        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "midra"} <= ids)
+        self.assertTrue({"sol", "sirius", "betelgeuse", "capella", "polaris", "canopus", "priorus", "midra"} <= ids)
         midra = next(d for _, d in self.all_flavors() if d["id"] == "midra")
         self.assertFalse(midra["available"])
-        self.assertEqual(midra["connected_to"], ["sol"])
+        self.assertEqual(midra["connected_to"], ["priorus"])
+        priorus = next(d for _, d in self.all_flavors() if d["id"] == "priorus")
+        self.assertEqual(priorus["stability"], "beta")
+        self.assertEqual(priorus["connected_to"], ["sol", "midra"])
         self.assertEqual(len({d["order"] for _, d in self.all_flavors()}), len(ids), "orders are unique")
         stars = [(d["id"], d["x"], d["y"]) for _, d in self.all_flavors()]
         for i, a in enumerate(stars):
