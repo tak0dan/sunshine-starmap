@@ -80,6 +80,7 @@ class Flavors(unittest.TestCase):
         self.assertTrue(priorus["available"] and priorus["network_required"])
         self.assertEqual(priorus["stability"], "beta")
         self.assertEqual(priorus["connected_to"], ["sol", "midra"])
+        self.assertEqual(priorus["desktop_selection"], {"primary": "desktop-plasma", "additional": ["desktop-hyprland"]})
         self.assertIn("sunshine-portage", priorus["sunshine"])
         self.assertIn("sunshine-art-priorus", priorus["sunshine"])
 
