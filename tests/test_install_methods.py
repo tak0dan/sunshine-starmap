@@ -21,6 +21,8 @@ class InstallMethods(unittest.TestCase):
         self.assertEqual(set(manifest["suns"]), set(flavors))
         self.assertIn("offline", manifest["suns"]["sol"])
         self.assertIn("online", manifest["suns"]["eirwen"])
+        self.assertEqual(manifest["suns"]["eirwen"], ["online"])
+        self.assertEqual(manifest["suns"]["sirius"], ["online"])
         for sun, methods in manifest["suns"].items():
             self.assertTrue(methods, sun)
             self.assertTrue(set(methods) <= {"online", "offline"}, sun)
@@ -35,7 +37,7 @@ class InstallMethods(unittest.TestCase):
         self.assertEqual({item["id"] for item in filters}, {"online-and-offline", "online-only"})
         self.assertEqual(sum(bool(item.get("default")) for item in filters), 1)
         requirements = {item["id"]: item["require"] for item in filters}
-        self.assertEqual(requirements, {"online-and-offline": "offline", "online-only": "online"})
+        self.assertEqual(requirements, {"online-and-offline": "offline", "online-only": "online-only"})
 
 
 if __name__ == "__main__":
