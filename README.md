@@ -1,3 +1,5 @@
+[English](README.md) | [Українська](README.uk.md) | [Español](README.es.md) | [Français](README.fr.md)
+
 # SunshineOS Starmap
 
 The Calamares Starmap lets the installer choose a Sun and, for Betelgeuse, any combination of its seven moons. Each released Sun remains a selectable flavor of the shared SunshineOS ISO; Sirius, Priorus, and Eirwen are not separate release ISOs. Priorus is the online-only Arch Sun that keeps the system base under pacman and adds the separate `sunshine-portage` package workflow. Midra is shown as a future Gentoo-based Sun and stays disabled until its native installer is ready.
