@@ -3,7 +3,7 @@
  "name": "Eirwen · WISE J085510.83",
  "tagline": "A NixOS system for the Sunshine family",
  "available": true,
- "stability": "alpha",
+ "stability": "beta",
  "order": 7,
  "color": "#39cbed",
  "x": 0.7,
@@ -25,6 +25,7 @@
   "vlc",
   "gwenview"
  ],
+ "tools_repo": "sunshine-tools-nixos",
  "packages": [],
  "needs_network": "An internet connection is required to select and install Eirwen.",
  "connected_to": [
